@@ -29,7 +29,7 @@ import {
   type Vec3,
 } from "./model";
 import { STAGE_ID } from "./params";
-import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ProcessingStageContribution, UniformDeclaration, UniformValue } from "./safelight";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -215,6 +215,17 @@ const UNIFORMS: UniformDeclaration[] = [
   boolUniform("clip", "clip negative RGB"),
 ];
 
+/** The defaults that make the stage idle (model.ts isIdle). The normalize
+ *  switches and the mixing space change nothing while these hold, so a photo
+ *  whose only change is one of them still renders without the stage. Needs
+ *  Safelight 3.2.1; 3.2.0 keeps the stage in every program, idle. */
+const DORMANT: Readonly<Record<string, UniformValue>> = Object.fromEntries(
+  (["red", "green", "blue", "colourfulness", "brightness", "grey", "gamut", "clip"] as const).map((key) => {
+    const value = DEFAULT_PARAMS[key];
+    return [key, typeof value === "object" ? [...value] : value];
+  }),
+);
+
 export function mixerStage(): ProcessingStageContribution {
   return {
     id: STAGE_ID,
@@ -228,5 +239,6 @@ export function mixerStage(): ProcessingStageContribution {
     // A mask's copy runs at the defaults until one of its values moves, so the
     // gate keeps an untouched mask bit-exact too.
     mask: { maskable: true },
+    dormantWhen: DORMANT,
   };
 }

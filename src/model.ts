@@ -191,6 +191,7 @@ export const DEFAULT_PARAMS: Params = {
 };
 
 const sum3 = (v: Vec3) => v[0] + v[1] + v[2];
+const map3 = (v: Vec3, f: (x: number) => number): Vec3 => [f(v[0]), f(v[1]), f(v[2])];
 
 /** A row divided by its sum when normalized. A row summing to zero has no
  *  normalization; Ansel would divide by zero there. */
@@ -225,9 +226,9 @@ export function derive(p: Params): Derived {
   const normGrey = !p.normalizeGrey || greySum === 0 ? 1 : greySum;
   return {
     mix: effectiveMatrix(p),
-    saturation: p.colourfulness.map((v) => -v + normSat) as unknown as Vec3,
-    lightness: p.brightness.map((v) => v - normLight) as unknown as Vec3,
-    grey: p.grey.map((v) => v / normGrey) as unknown as Vec3,
+    saturation: map3(p.colourfulness, (v) => -v + normSat),
+    lightness: map3(p.brightness, (v) => v - normLight),
+    grey: map3(p.grey, (v) => v / normGrey),
     applyGrey: p.grey.some((v) => v !== 0),
     compression: p.gamut === 0 ? 0 : 1 / p.gamut,
   };
@@ -304,7 +305,7 @@ export function lumaChroma(input: Vec3, saturation: Vec3, lightness: Vec3): Vec3
   norm *= INVERSE_SQRT_3;
   const ratios: Vec3 = [input[0] / norm, input[1] / norm, input[2] / norm];
   const coeff = dot(ratios, saturation) / 3;
-  const out = ratios.map((r) => Math.max((1 - r) * coeff + r, r < 0 ? r : 0)) as unknown as Vec3;
+  const out = map3(ratios, (r) => Math.max((1 - r) * coeff + r, r < 0 ? r : 0));
   norm /= euclideanNorm(out) * INVERSE_SQRT_3;
   norm *= Math.max(1 + mix / avg, 0);
   return [out[0] * norm, out[1] * norm, out[2] * norm];

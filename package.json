@@ -1,8 +1,8 @@
 {
   "name": "safelight-channel-mixer",
   "private": true,
-  "version": "1.0.1",
-  "description": "Channel Mixer extension for Safelight: the channel mixer of Ansel's colour calibration, with its four editing modes.",
+  "version": "1.0.2",
+  "description": "Channel Mixer extension for Safelight, with four editing modes.",
   "type": "module",
   "scripts": {
     "build": "vite build",

@@ -166,3 +166,49 @@ describe("white-preserving mode", () => {
     expect(read.redRotation).toBeCloseTo(0.2, 5);
   });
 });
+
+describe("Simple's axes orientation with equal stretches", () => {
+  it("reads 0, as it has no effect there", () => {
+    expect(simpleFromMatrix([1, 0, 0, 0, 1, 0, 0, 0, 1]).psi).toBe(0);
+    const halved = simpleToMatrix({ theta: 0.3, psi: 0.8, stretch1: 0.5, stretch2: 0.5, couplingAmount: 0, couplingHue: 0 });
+    expect(simpleFromMatrix(halved).psi).toBe(0);
+  });
+});
+
+describe("reading Simple's values back from a matrix", () => {
+  const DEG = Math.PI / 180;
+
+  it("reads a coupling hue of 0, its reset value, while the coupling amount is 0", () => {
+    const m = simpleToMatrix({ ...IDENTITY_SIMPLE, theta: 45 * DEG, psi: 30 * DEG, stretch1: 0.5 });
+    expect(simpleFromMatrix(m).couplingHue).toBe(0);
+  });
+
+  it("reads the axes within ±45°, so stretches along the unturned axes read as set", () => {
+    const m = simpleToMatrix({ ...IDENTITY_SIMPLE, theta: 45 * DEG, stretch1: 0.5 });
+    const s = simpleFromMatrix(m);
+    expect(s.psi).toBeCloseTo(0, 9);
+    expect(s.stretch1).toBeCloseTo(0.5, 9);
+    expect(s.stretch2).toBeCloseTo(1, 9);
+    const turned = simpleFromMatrix(simpleToMatrix({ ...IDENTITY_SIMPLE, psi: 60 * DEG, stretch1: 0.5 }));
+    expect(Math.abs(turned.psi)).toBeLessThanOrEqual(45 * DEG + 1e-9);
+    expect(maxDiff(simpleToMatrix(turned), simpleToMatrix({ ...IDENTITY_SIMPLE, psi: 60 * DEG, stretch1: 0.5 }))).toBeLessThan(1e-9);
+  });
+});
+
+describe("a primary on the white", () => {
+  it("is refused in White-preserving: it would leave one input channel to make every output", () => {
+    expect(whitePreservingToMatrix(BASES.rgb, { ...IDENTITY_WHITE, redSaturation: -1 })).toBeNull();
+    expect(whitePreservingToMatrix(BASES.rgb, { ...IDENTITY_WHITE, redSaturation: -0.5 })).not.toBeNull();
+  });
+
+  it("is refused in Primaries, as is a gain at or below 0, which leaves nothing above black", () => {
+    expect(primariesToMatrix(BASES.rgb, { ...IDENTITY_PRIMARIES, redPurity: 0 })).toBeNull();
+    for (const gain of [0, -1, -8]) expect(primariesToMatrix(BASES.rgb, { ...IDENTITY_PRIMARIES, gain })).toBeNull();
+    expect(primariesToMatrix(BASES.rgb, { ...IDENTITY_PRIMARIES, gain: 0.01 })).not.toBeNull();
+  });
+
+  it("leaves Primaries unable to show a mixer whose white sits below black", () => {
+    const rows = { red: [-1, 0, 0], green: [0, -1, 0], blue: [0, 0, -1], normalize: [false, false, false] };
+    expect(readMode("primaries", rows, BASES.rgb).ok).toBe(false);
+  });
+});

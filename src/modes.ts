@@ -16,16 +16,16 @@ import { BASES, D50_IN_BASIS, IDENTITY, type Basis, type Mat3, type Vec3, inv3, 
 export type MixerMode = "complete" | "simple" | "primaries" | "white-preserving";
 export const MIXER_MODES: readonly MixerMode[] = ["complete", "simple", "primaries", "white-preserving"];
 
-export interface Simple {
+export type Simple = {
   theta: number;
   psi: number;
   stretch1: number;
   stretch2: number;
   couplingAmount: number;
   couplingHue: number;
-}
+};
 
-export interface Primaries {
+export type Primaries = {
   whiteHue: number;
   whitePurity: number;
   redHue: number;
@@ -35,16 +35,16 @@ export interface Primaries {
   blueHue: number;
   bluePurity: number;
   gain: number;
-}
+};
 
-export interface WhitePreserving {
+export type WhitePreserving = {
   redRotation: number;
   redSaturation: number;
   greenRotation: number;
   greenSaturation: number;
   blueRotation: number;
   blueSaturation: number;
-}
+};
 
 /** DT_IOP_CHANNELMIXER_SHARED_SIMPLE_EPS: the round-trip tolerance, and the
  *  smallest affine sum or radius the modes accept. */
@@ -123,17 +123,29 @@ export function simpleFromMatrix(M: Mat3): Simple {
   const s01 = ct * b + st * d;
   const s11 = -st * b + ct * d;
   const diff = s00 - s11;
-  const psi = wrapHalfPi(0.5 * Math.atan2(2 * s01, diff));
   const radius = Math.hypot(0.5 * diff, s01);
+  // With equal stretches the axes have no orientation: read it as 0, its
+  // reset value, not the angle of rounding noise.
+  let psi = radius < MODE_EPS ? 0 : wrapHalfPi(0.5 * Math.atan2(2 * s01, diff));
   const trace = s00 + s11;
+  let stretch1 = 0.5 * trace + radius;
+  let stretch2 = 0.5 * trace - radius;
+  // Axes turned by 90° with the stretches swapped make the same matrix. Read
+  // the turn within ±45°, so stretches along the unturned axes read as set
+  // rather than with the larger first and the axes at 90°.
+  if (Math.abs(psi) > Math.PI / 4 + MODE_EPS) {
+    psi = wrapHalfPi(psi - Math.sign(psi) * (Math.PI / 2));
+    [stretch1, stretch2] = [stretch2, stretch1];
+  }
   const couplingAmount = Math.hypot(B[6], B[7]);
   return {
     theta,
     psi,
-    stretch1: 0.5 * trace + radius,
-    stretch2: 0.5 * trace - radius,
+    stretch1,
+    stretch2,
     couplingAmount,
-    couplingHue: couplingAmount > 0 ? wrapPi(Math.atan2(B[7], B[6])) : 0,
+    // Without an amount the hue has no effect: read it as 0, its reset value.
+    couplingHue: couplingAmount < MODE_EPS ? 0 : wrapPi(Math.atan2(B[7], B[6])),
   };
 }
 
@@ -232,16 +244,27 @@ function invertible(m: Mat3): Mat3 | null {
 }
 
 /** The matrix whose columns are `columns` (each a normalized chromaticity)
- *  scaled to `scales`. */
-function fromColumns(columns: readonly Vec3[], scales: Vec3): Mat3 {
+ *  scaled to `scales`, or null when a column scales to nothing next to the
+ *  others: a primary placed on the white leaves the white solve no use for
+ *  the other two, and every output channel would be made of one input. */
+function fromColumns(columns: readonly Vec3[], scales: Vec3): Mat3 | null {
+  const largest = Math.max(...scales.map(Math.abs));
+  if (largest === 0 || scales.some((v) => Math.abs(v) < MODE_EPS * largest)) return null;
+  return chromaticityProduct(columns, scales);
+}
+
+function chromaticityProduct(columns: readonly Vec3[], scales: Vec3): Mat3 {
   return [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => scales[col] * columns[col][row]));
 }
 
-const chromaticityMatrix = (columns: readonly Vec3[]): Mat3 => fromColumns(columns, [1, 1, 1]);
+const chromaticityMatrix = (columns: readonly Vec3[]): Mat3 => chromaticityProduct(columns, [1, 1, 1]);
 
 // ── Primaries ────────────────────────────────────────────────────────────────
 
+/** Null for a gain at or below 0 too: the white, and every colour with it,
+ *  would sit at or below black. */
 export function primariesToMatrix(basis: Basis, p: Primaries): Mat3 | null {
+  if (!(p.gain > 0)) return null;
   const whiteRef = basisWhite(basis);
   const whiteSum = sum3(whiteRef);
   if (Math.abs(whiteSum) < MODE_EPS) return null;

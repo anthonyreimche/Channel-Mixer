@@ -4,7 +4,7 @@
 // shader's constants the model's.
 
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PARAMS, REC709_TO_REC2020 } from "../src/model";
+import { DEFAULT_PARAMS, REC709_TO_REC2020, isIdle } from "../src/model";
 import { PARAM_KEYS } from "../src/params";
 import { glslLiteral, mixerStage } from "../src/stage";
 
@@ -45,5 +45,36 @@ describe("mixerStage", () => {
     expect(glslLiteral(-2)).toBe("-2.000000000");
     expect(glslLiteral(0.25)).toBe("0.2500000000");
     expect(glslLiteral(1.52587890625e-5)).toBe("0.00001525878906");
+  });
+});
+
+describe("the stage at rest", () => {
+  it("is dormant at the defaults, which leave every pixel as it was", () => {
+    const rule = stage.dormantWhen ?? {};
+    const keys = new Set(stage.uniforms.map((u) => u.key));
+    for (const key of Object.keys(rule)) expect(keys.has(key), key).toBe(true);
+    for (const [key, value] of Object.entries(rule)) {
+      const d = DEFAULT_PARAMS[key as keyof typeof DEFAULT_PARAMS];
+      expect(value, key).toEqual(Array.isArray(d) ? [...d] : d);
+    }
+    expect(Object.keys(rule).sort()).toEqual(["blue", "brightness", "clip", "colourfulness", "gamut", "green", "grey", "red"]);
+  });
+
+  it("is idle whatever the normalize switches and the mixing space hold, so they needn't be in the rule", () => {
+    for (const flag of [true, false]) {
+      for (const basis of [0, 1, 2, 3]) {
+        const p = {
+          ...DEFAULT_PARAMS,
+          basis,
+          normalizeRed: flag,
+          normalizeGreen: flag,
+          normalizeBlue: flag,
+          normalizeColourfulness: flag,
+          normalizeBrightness: flag,
+          normalizeGrey: flag,
+        };
+        expect(isIdle(p)).toBe(true);
+      }
+    }
   });
 });
