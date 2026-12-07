@@ -21,7 +21,7 @@ let activeHost: SafelightAPI | null = null;
 function reset(): void {
   const dev = api.stores.useDevelopStore.getState();
   dev.setDynParams(resetPatch());
-  void dev.commitEdit("Channel Mixer reset");
+  void dev.commitEdit("Channel Mixer reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {

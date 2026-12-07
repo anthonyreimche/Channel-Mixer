@@ -26,7 +26,7 @@ import {
   type EditResult,
 } from "./controller";
 import { PRIMARIES, SIMPLE, WHITE_PRESERVING, type Layout, type ModeSlider } from "./layouts";
-import { BASES, asBasis, type Params, type Vec3 } from "./model";
+import { BASIS_LABELS, asBasis, type Params, type Vec3 } from "./model";
 import { MIXER_MODES, type MixerMode } from "./modes";
 import { bagPatch, readParams } from "./params";
 import { PRESETS } from "./presets";
@@ -46,12 +46,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "space", label: "Space" },
 ];
 
-const SPACES = [
-  { value: String(BASES.rgb), label: "Working RGB (Rec. 2020)" },
-  { value: String(BASES.xyz), label: "XYZ" },
-  { value: String(BASES.bradford), label: "Bradford LMS" },
-  { value: String(BASES.cat16), label: "CAT16 LMS" },
-];
+const SPACES = BASIS_LABELS.map((label, basis) => ({ value: String(basis), label }));
 
 /** Sentence case inside a history label: "Output red" reads "output red",
  *  while "B&W" and the "R" of "Input R" keep their capitals. */
@@ -107,7 +102,7 @@ export function ChannelMixerPanel() {
   const p = readParams(scope.getParams());
   const live = (): Params => readParams(scope.getParams());
   const apply = (patch: Partial<Params>) => scope.setParams(bagPatch({ ...live(), ...patch }));
-  const commit = (what: string) => scope.commit(`Channel Mixer ${what}`);
+  const commit = (what: string, detail?: string) => scope.commit(`Channel Mixer ${what}`, detail ? { detail } : undefined);
 
   const refuse = (text: string, field?: string) => ui.setNotice(key, { text, edit: editKey(live()), field });
 
@@ -139,11 +134,11 @@ export function ChannelMixerPanel() {
   };
   // The mode sliders that wrote the edit since their last commit.
   const unsaved = React.useRef(new Set<string>());
-  const commitSlider = (field: string, name: string) => {
+  const commitSlider = (field: string, name: string, detail?: string) => {
     unsaved.current.delete(field);
     typedFrom.current.delete(field);
     ui.commitHeld(key);
-    commit(name.toLowerCase());
+    commit(name.toLowerCase(), detail);
   };
   const take = (field: string, taken: Taken) => {
     ui.hold(key, taken.held);
@@ -292,7 +287,12 @@ export function ChannelMixerPanel() {
               if (unsaved.current.has(s.field)) commitSlider(s.field, s.name);
               restart(s.field);
             }}
-            onCommit={() => commitSlider(s.field, s.name)}
+            onCommit={() => {
+              const state = panelState(key);
+              const current = shownValues(live(), h.values.mode, state.held, state.recent) ?? h;
+              const held: Readonly<Record<string, number>> = current.values.values;
+              commitSlider(s.field, s.name, `${s.label} ${snap(s.show(held[s.field]), s.step)}`);
+            }}
           />
         </div>
       ));
@@ -340,7 +340,7 @@ export function ChannelMixerPanel() {
     ui.setMode(key, next, result.held);
     if (result.patch) {
       apply(result.patch);
-      commit(`${MODE_LABELS[next].toLowerCase()} mode`);
+      commit("mode", MODE_LABELS[next]);
     }
   };
 
@@ -422,7 +422,7 @@ export function ChannelMixerPanel() {
           const preset = PRESETS.find((pr) => pr.id === id);
           if (!preset) return;
           scope.setParams(bagPatch(preset.params));
-          commit(`preset: ${preset.label}`);
+          commit("preset", preset.label);
         }}
       />
       <SegmentedControl size="sm" value={tab} options={TABS} onChange={(v) => ui.setTab(key, v as Tab)} />

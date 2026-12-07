@@ -96,6 +96,8 @@ export const CAT16_TO_XYZ: Mat3 = [
  *  Stored as an int. */
 export const BASES = { rgb: 0, xyz: 1, bradford: 2, cat16: 3 } as const;
 export type Basis = (typeof BASES)[keyof typeof BASES];
+/** The mixing spaces as the panel names them, by basis. */
+export const BASIS_LABELS: readonly string[] = ["Working RGB (Rec. 2020)", "XYZ", "Bradford LMS", "CAT16 LMS"];
 
 export function asBasis(v: number): Basis {
   return v === BASES.xyz || v === BASES.bradford || v === BASES.cat16 ? v : BASES.rgb;

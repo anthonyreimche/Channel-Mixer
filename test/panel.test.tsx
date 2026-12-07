@@ -96,6 +96,7 @@ describe("the mode menu", () => {
     effectiveMatrix(mixer()).forEach((v, i) => expect(v).toBeCloseTo(expected[i], 6));
     expect([mixer().normalizeRed, mixer().normalizeGreen, mixer().normalizeBlue]).toEqual([true, true, true]);
     expect(rig.commits).toEqual(["Channel Mixer hue rotation"]);
+    expect(rig.details).toEqual(["Hue rotation 40"]);
   });
 
   it("keeps the stretch the user drags, even past the other one", () => {
@@ -112,7 +113,8 @@ describe("the mode menu", () => {
     chooseMode("primaries");
     expect(mixer().red).toEqual([0.5, 0.25, 0.25]);
     expect([mixer().normalizeRed, mixer().normalizeGreen, mixer().normalizeBlue]).toEqual([false, false, false]);
-    expect(rig.commits).toEqual(["Channel Mixer primaries mode"]);
+    expect(rig.commits).toEqual(["Channel Mixer mode"]);
+    expect(rig.details).toEqual(["Primaries"]);
   });
 
   it("tells a column summing to 0 from a mixer that can't be inverted, refusing Primaries", () => {
@@ -188,7 +190,8 @@ describe("presets", () => {
     });
     const hp5 = PRESETS.find((p) => p.id === "bw-hp5")!;
     expect(mixer()).toEqual(hp5.params);
-    expect(rig.commits).toEqual(["Channel Mixer preset: B&W: ILFORD HP5+"]);
+    expect(rig.commits).toEqual(["Channel Mixer preset"]);
+    expect(rig.details).toEqual(["B&W: ILFORD HP5+"]);
   });
 
   it("shows a preset's weights snapped to the slider step", () => {

@@ -48,6 +48,13 @@ describe("mixerStage", () => {
   });
 });
 
+describe("display", () => {
+  it("names the mixing space as its Select does", () => {
+    const basis = mixerStage().uniforms.find((u) => u.key === "basis");
+    expect(basis?.display).toEqual({ options: ["Working RGB (Rec. 2020)", "XYZ", "Bradford LMS", "CAT16 LMS"] });
+  });
+});
+
 describe("the stage at rest", () => {
   it("is dormant at the defaults, which leave every pixel as it was", () => {
     const rule = stage.dormantWhen ?? {};

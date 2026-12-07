@@ -49,6 +49,8 @@ export interface Rig {
   params(): Readonly<Record<string, unknown>>;
   /** The labels of the undo steps the extension made, in order. */
   commits: string[];
+  /** The detail of each commit that gave one, in order. */
+  details: string[];
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   /** Moves the slider drawn with `props` to `value` mid-drag, as core's does:
@@ -88,6 +90,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
+  const details: string[] = [];
   const defaults = new Map<string, unknown>();
   const photo = create<{ params: Record<string, unknown> }>()(() => ({ params: { ...initial } }));
   const sliderProps = new Map<number, SliderProps>();
@@ -108,7 +111,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
           for (const [key, value] of Object.entries(patch)) if (value === undefined) delete next[key];
           return { params: next };
         }),
-      commit: (label) => void commits.push(label),
+      commit: (label, options) => {
+        commits.push(label);
+        if (options?.detail) details.push(options.detail);
+      },
     };
   }
 
@@ -193,6 +199,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     stages,
     params: () => photo.getState().params,
     commits,
+    details,
     unregistered,
     replace: (params) => photo.setState({ params: { ...params } }),
     drag: (props, value) => {

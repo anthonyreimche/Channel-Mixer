@@ -13,6 +13,7 @@
 import {
   ADAPTATION,
   BASES,
+  BASIS_LABELS,
   BRADFORD_TO_XYZ,
   CAT16_TO_XYZ,
   D50_UV,
@@ -204,7 +205,14 @@ const UNIFORMS: UniformDeclaration[] = [
   boolUniform("normalizeBrightness", "normalize brightness"),
   vec3Uniform("grey", "B&W", -2, 2),
   boolUniform("normalizeGrey", "normalize B&W"),
-  { key: "basis", glslType: "int", default: DEFAULT_PARAMS.basis, range: { min: 0, max: 3, step: 1 }, label: "mixing space" },
+  {
+    key: "basis",
+    glslType: "int",
+    default: DEFAULT_PARAMS.basis,
+    range: { min: 0, max: 3, step: 1 },
+    label: "mixing space",
+    display: { options: [...BASIS_LABELS] },
+  },
   {
     key: "gamut",
     glslType: "float",

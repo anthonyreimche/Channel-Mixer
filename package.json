@@ -1,7 +1,7 @@
 {
   "name": "safelight-channel-mixer",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Channel Mixer extension for Safelight, with four editing modes.",
   "type": "module",
   "scripts": {
