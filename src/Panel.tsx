@@ -65,6 +65,16 @@ type FlagKey = "normalizeRed" | "normalizeGreen" | "normalizeBlue" | "normalizeC
 
 const INPUTS = ["Input R", "Input G", "Input B"];
 
+/** Each row's Normalize switch, named in full for a screen reader. */
+const NORMALIZE_LABELS: Record<RowKey, string> = {
+  red: "Normalize output red",
+  green: "Normalize output green",
+  blue: "Normalize output blue",
+  colourfulness: "Normalize colourfulness",
+  brightness: "Normalize brightness",
+  grey: "Normalize B&W",
+};
+
 /** The notice for each refusal that isn't about the slider itself. */
 const REFUSALS: Record<Exclude<Extract<EditResult, { ok: false }>["why"], "unchanged" | "inert">, string> = {
   "below-black": PRIMARIES_BELOW_BLACK_NOTICE,
@@ -95,6 +105,7 @@ export function ChannelMixerPanel() {
   const { Slider } = api.components;
   const { Field, Select, SegmentedControl, Section, Stack, Toggle } = api.ui;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const key = scopeKey(scope.maskId);
   const { tab, mode, notice, held, recent } = store()((s) => s.panels[key] ?? INITIAL_PANEL);
   const ui = store().getState();
@@ -183,13 +194,13 @@ export function ChannelMixerPanel() {
   // The group names the row for a screen reader: every row's sliders are
   // Input R, G and B.
   const rowSection = (title: string, row: RowKey, flag: FlagKey, min: number, max: number, identity: Vec3) => (
-    <Section key={row} title={title}>
-      <div role="group" aria-label={title}>
+    <Section key={row} title={t(title)}>
+      <div role="group" aria-label={t(title)}>
         <Stack gap={2}>
           {INPUTS.map((label, i) => (
             <Slider
               key={label}
-              label={label}
+              label={t(label)}
               value={snap(p[row][i], 0.001)}
               min={min}
               max={max}
@@ -204,8 +215,8 @@ export function ChannelMixerPanel() {
             />
           ))}
           <Toggle
-            label="Normalize"
-            ariaLabel={`Normalize ${midSentence(title)}`}
+            label={t("Normalize")}
+            ariaLabel={t(NORMALIZE_LABELS[row])}
             checked={p[flag]}
             onChange={(checked) => {
               apply({ [flag]: checked });
@@ -243,7 +254,7 @@ export function ChannelMixerPanel() {
           }}
         >
           <Slider
-            label={s.label}
+            label={t(s.label)}
             value={snap(s.show(values[s.field]), s.step)}
             min={s.min}
             max={s.max}
@@ -300,15 +311,15 @@ export function ChannelMixerPanel() {
       // above it, the one under the pointer among them, stay where they are.
       const refused = shownNotice?.field !== undefined && group.sliders.some((s) => s.field === shownNotice.field);
       const body = (
-        <Field hint={refused ? hint(shownNotice.text) : undefined}>
+        <Field hint={refused ? hint(t(shownNotice.text)) : undefined}>
           <Stack gap={2}>{sliders}</Stack>
         </Field>
       );
       // The group names the section for a screen reader, as the sliders'
       // labels repeat from one section to the next.
       return group.title ? (
-        <Section key={gi} title={group.title}>
-          <div role="group" aria-label={group.title}>
+        <Section key={gi} title={t(group.title)}>
+          <div role="group" aria-label={t(group.title)}>
             {body}
           </div>
         </Section>
@@ -348,11 +359,11 @@ export function ChannelMixerPanel() {
 
   const mixer = (
     <Stack gap={4}>
-      <Field hint={modeNotice === null ? undefined : hint(modeNotice)}>
+      <Field hint={modeNotice === null ? undefined : hint(t(modeNotice))}>
         <Select
-          ariaLabel="Mixer mode"
+          ariaLabel={t("Mixer mode")}
           value={showMode}
-          options={MIXER_MODES.map((m) => ({ value: m, label: MODE_LABELS[m] }))}
+          options={MIXER_MODES.map((m) => ({ value: m, label: t(MODE_LABELS[m]) }))}
           onChange={onMode}
         />
       </Field>
@@ -377,18 +388,18 @@ export function ChannelMixerPanel() {
   const space = (
     <Stack gap={4}>
       <Select
-        ariaLabel="Mixing space"
+        ariaLabel={t("Mixing space")}
         value={String(asBasis(p.basis))}
-        options={SPACES}
+        options={SPACES.map((o) => ({ ...o, label: t(o.label) }))}
         onChange={(v) => {
           apply({ basis: Number(v) });
           commit("mixing space");
         }}
       />
-      <Section title="Gamut">
+      <Section title={t("Gamut")}>
         <Stack gap={2}>
           <Slider
-            label="Compression"
+            label={t("Compression")}
             value={snap(p.gamut, 0.01)}
             min={0}
             max={4}
@@ -398,7 +409,7 @@ export function ChannelMixerPanel() {
             onCommit={() => commit("gamut compression")}
           />
           <Toggle
-            label="Clip negative RGB"
+            label={t("Clip negative RGB")}
             checked={p.clip}
             onChange={(checked) => {
               apply({ clip: checked });
@@ -414,10 +425,10 @@ export function ChannelMixerPanel() {
   return (
     <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
       <Select
-        ariaLabel="Channel Mixer preset"
+        ariaLabel={t("Channel Mixer preset")}
         value=""
-        placeholder="Presets"
-        options={PRESETS.map((pr) => ({ value: pr.id, label: pr.label }))}
+        placeholder={t("Presets")}
+        options={PRESETS.map((pr) => ({ value: pr.id, label: t(pr.label) }))}
         onChange={(id) => {
           const preset = PRESETS.find((pr) => pr.id === id);
           if (!preset) return;
@@ -425,7 +436,7 @@ export function ChannelMixerPanel() {
           commit("preset", preset.label);
         }}
       />
-      <SegmentedControl size="sm" value={tab} options={TABS} onChange={(v) => ui.setTab(key, v as Tab)} />
+      <SegmentedControl size="sm" value={tab} options={TABS.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => ui.setTab(key, v as Tab)} />
       {tab === "mixer" ? mixer : tab === "outputs" ? outputs : space}
     </Stack>
   );

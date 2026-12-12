@@ -156,6 +156,13 @@ reference renders of a synthetic chart (22 cases: every basis, every output
 row, gamut compression, clipping and all three reduced modes): largest
 difference 3.2·10⁻⁶ in linear values, ΔE2000 0.000.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel follows Safelight's
+language: English, French, German, Simplified Chinese and Traditional Chinese.
+The translations are in `locales/`, keyed by the English text. Undo's step
+names stay in English, because they are saved with the edit.
+
 ## Credits
 
 This ports the channel mixer of the *colour calibration* module in

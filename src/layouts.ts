@@ -95,6 +95,12 @@ export const SIMPLE: Layout<Simple> = [
 const COLOURS = ["red", "green", "blue"] as const;
 const PURITY_NEEDED = "Hue needs a Purity above 0.";
 const capital = (c: string) => c[0].toUpperCase() + c.slice(1);
+// Whole titles, so each reads as one message in another language.
+const PRIMARY_TITLES: Record<(typeof COLOURS)[number], string> = {
+  red: "Red primary",
+  green: "Green primary",
+  blue: "Blue primary",
+};
 
 export const PRIMARIES: Layout<Primaries> = [
   {
@@ -105,7 +111,7 @@ export const PRIMARIES: Layout<Primaries> = [
     ],
   },
   ...COLOURS.map((c) => ({
-    title: `${capital(c)} primary`,
+    title: PRIMARY_TITLES[c],
     sliders: [
       { ...degrees(`${c}Hue`, `${capital(c)} hue`, 180), label: "Hue", inert: PURITY_NEEDED },
       { ...plain(`${c}Purity`, `${capital(c)} purity`, 0, 2, 1), label: "Purity" },
@@ -117,7 +123,7 @@ export const PRIMARIES: Layout<Primaries> = [
 ];
 
 export const WHITE_PRESERVING: Layout<WhitePreserving> = COLOURS.map((c) => ({
-  title: `${capital(c)} primary`,
+  title: PRIMARY_TITLES[c],
   sliders: [
     { ...degrees(`${c}Rotation`, `${capital(c)} rotation`, 180), label: "Rotation" },
     { ...percent(`${c}Saturation`, `${capital(c)} saturation`), label: "Saturation" },
